@@ -1,5 +1,6 @@
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useOrders } from '../hooks/useOrders';
+import { useCancelOrder, useOrders } from '../hooks/useOrders';
 
 export default function OrdersPage() {
     const {
@@ -11,6 +12,25 @@ export default function OrdersPage() {
         isFetchingNextPage,
         isPending,
         refetch } = useOrders();
+
+    const cancelDialogRef = useRef(null);
+    const [cancelId, setCancelId] = useState(null);
+    const {
+        mutate: cancelOrder,
+        isPending: isCancelling,
+        error: cancelError,
+        variables: lastCancelId,
+        reset: resetCancel } = useCancelOrder();
+
+    const openCancelDialog = (id) => {
+        resetCancel();
+        setCancelId(id);
+        cancelDialogRef.current.showModal();
+    };
+
+    const handleCancel = () => {
+        cancelOrder(cancelId, { onSettled: () => cancelDialogRef.current?.close() });
+    };
 
     // 보는 동안 새 주문이 생기면 다음 페이지에 같은 주문이 다시 올 수 있어 주문 번호로 거른다.
     const orders = [...new Map(
@@ -44,10 +64,15 @@ export default function OrdersPage() {
             )}
 
             <ul className="space-y-4">
-                {orders.map(({ id, createdAt, items, totalPrice }) => (
+                {orders.map(({ id, createdAt, items, totalPrice, status, cancelable }) => (
                     <li key={id} className="border p-4 rounded">
                         <div className="flex flex-wrap justify-between gap-2 border-b pb-2 mb-4">
-                            <h2 className="font-semibold">주문번호 {id}</h2>
+                            <h2 className="font-semibold">
+                                주문번호 {id}
+                                {status === 'cancelled' && (
+                                    <span className="ml-2 px-2 py-0.5 text-sm bg-gray-200 text-gray-700 rounded">취소됨</span>
+                                )}
+                            </h2>
                             <time dateTime={createdAt} className="text-gray-600">
                                 {new Date(createdAt).toLocaleString('ko-KR')}
                             </time>
@@ -68,6 +93,20 @@ export default function OrdersPage() {
                             <span>합계</span>
                             <span>{totalPrice.toLocaleString()}원</span>
                         </div>
+                        {cancelable && (
+                            <div className="mt-4 text-right">
+                                <button
+                                    onClick={() => openCancelDialog(id)}
+                                    aria-label={`주문번호 ${id} 취소`}
+                                    className="text-red-500 hover:underline"
+                                >
+                                    주문 취소
+                                </button>
+                            </div>
+                        )}
+                        {cancelError && lastCancelId === id && (
+                            <p role="alert" className="mt-2 text-right text-red-500">{cancelError.message}</p>
+                        )}
                     </li>
                 ))}
             </ul>
@@ -83,6 +122,32 @@ export default function OrdersPage() {
                     </button>
                 </div>
             )}
+
+            <dialog
+                ref={cancelDialogRef}
+                aria-labelledby="cancel-dialog-title"
+                onCancel={(e) => { if (isCancelling) e.preventDefault(); }}
+                className="p-8 rounded max-w-sm text-center backdrop:bg-black/50"
+            >
+                <h2 id="cancel-dialog-title" className="text-2xl font-bold mb-4">주문을 취소할까요?</h2>
+                <p className="mb-6">주문번호 {cancelId}의 상품이 모두 취소되며 되돌릴 수 없습니다.</p>
+                <div className="flex justify-center gap-4">
+                    <button
+                        onClick={() => cancelDialogRef.current.close()}
+                        disabled={isCancelling}
+                        className="border px-6 py-2 rounded disabled:text-gray-400"
+                    >
+                        닫기
+                    </button>
+                    <button
+                        onClick={handleCancel}
+                        disabled={isCancelling}
+                        className="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700 disabled:bg-gray-400"
+                    >
+                        {isCancelling ? '취소 중...' : '주문 취소'}
+                    </button>
+                </div>
+            </dialog>
         </div>
     );
 }
