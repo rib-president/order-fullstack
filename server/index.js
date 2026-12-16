@@ -7,6 +7,8 @@ const PORT = 4000;
 const productRoutes = require('./routes/products');
 const cartRoutes = require('./routes/cart');
 const orderRoutes = require('./routes/order');
+const ordersRoutes = require('./routes/orders');
+const guest = require('./middleware/guest');
 
 app.use(cors({
     origin: 'http://localhost:5173',
@@ -22,8 +24,9 @@ app.use(session({
 }));
 
 app.use('/products', productRoutes);
-app.use('/cart', cartRoutes);
-app.use('/order', orderRoutes);
+app.use('/cart', guest, cartRoutes);
+app.use('/order', guest, orderRoutes);
+app.use('/orders', guest, ordersRoutes);
 
 app.listen(PORT, () => {
     console.log(`서버 실행됨: http://localhost:${PORT}`)
