@@ -9,12 +9,15 @@ const cartRoutes = require('./routes/cart');
 const orderRoutes = require('./routes/order');
 const ordersRoutes = require('./routes/orders');
 const guest = require('./middleware/guest');
+const oneOrderAtATime = require('./middleware/oneOrderAtATime');
 
 app.use(cors({
     origin: 'http://localhost:5173',
     credentials: true
 }));
 app.use(express.json());
+
+app.use('/order', oneOrderAtATime);
 
 app.use(session({
     secret: 'test-key',
