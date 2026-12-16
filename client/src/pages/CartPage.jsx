@@ -58,6 +58,7 @@ export default function CartPage() {
 
     const handleCloseModal = async () => {
         setOrderModalOpen(false);
+        setOrderError(null);
 
         await fetchCart();
 
