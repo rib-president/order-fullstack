@@ -56,6 +56,10 @@ export default function OrdersPage() {
                 </div>
             )}
 
+            {cancelError && data && !orders.some(order => order.id === lastCancelId) && (
+                <p role="alert" className="mb-4 text-red-500">주문번호 {lastCancelId}: {cancelError.message}</p>
+            )}
+
             {data && orders.length === 0 && !error && (
                 <div className="text-center text-gray-500">
                     <p className="mb-4">주문 내역이 없습니다.</p>
@@ -97,14 +101,16 @@ export default function OrdersPage() {
                             <div className="mt-4 text-right">
                                 <button
                                     onClick={() => openCancelDialog(id)}
+                                    // 더 보기 중에 취소하면 내역을 다시 조회하면서 더 보기가 중단된다.
+                                    disabled={isCancelling || isFetchingNextPage}
                                     aria-label={`주문번호 ${id} 취소`}
-                                    className="text-red-500 hover:underline"
+                                    className="text-red-500 hover:underline disabled:text-gray-400 disabled:no-underline"
                                 >
                                     주문 취소
                                 </button>
                             </div>
                         )}
-                        {cancelError && lastCancelId === id && (
+                        {cancelError && lastCancelId === id && !(cancelError.isResultUnknown && status === 'cancelled') && (
                             <p role="alert" className="mt-2 text-right text-red-500">{cancelError.message}</p>
                         )}
                     </li>
@@ -127,6 +133,7 @@ export default function OrdersPage() {
                 ref={cancelDialogRef}
                 aria-labelledby="cancel-dialog-title"
                 onCancel={(e) => { if (isCancelling) e.preventDefault(); }}
+                onKeyDown={(e) => { if (isCancelling && e.key === 'Escape') e.preventDefault(); }}
                 className="p-8 rounded max-w-sm text-center backdrop:bg-black/50"
             >
                 <h2 id="cancel-dialog-title" className="text-2xl font-bold mb-4">주문을 취소할까요?</h2>
