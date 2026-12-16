@@ -14,9 +14,12 @@
 - 증상: 화면(Vite)은 저절로 바뀌는데 API는 옛 코드로 응답해 검증 결과가 틀림
 - 해결: 서버를 다시 띄우고 프로세스 시작 시각(ps -o lstart)이 마지막 서버 커밋보다 뒤인지, 새 동작이 실제로 나오는지 확인. 다시 띄우면 세션, 장바구니, 재고는 초기화
 - 사례: order-history, 2026-12-16
+- 사례: order-cancel, 2026-12-17, 같은 저장소를 두 폴더에 받아 쓰면 다른 폴더의 서버가 4000을 쓰고 있어도 떠 있는 것으로 보임. 뜬 프로세스의 실행 폴더(lsof -a -p <pid> -d cwd)가 검증할 폴더인지 확인
 
 ## Regression test candidates
 | 일감 | 확인할 것 | 경로 | 상태 |
 |---|---|---|---|
 | order-history | 같은 세션으로 POST /order를 동시에 여러 번 보내면 1건만 저장되고 나머지는 409 | server/routes/order.js | 제안 |
 | order-history | 상품 여러 개 중 하나가 재고 부족이면 재고, 장바구니, 내역이 모두 그대로 | server/routes/order.js | 제안 |
+| order-cancel | 같은 주문을 동시에 여러 번 취소하면 1건만 200이고 나머지는 409, 재고는 한 번만 늘어남 | server/routes/orders.js | 제안 |
+| order-cancel | 서버를 다시 띄우기 전 주문을 취소하면 200이고 재고는 그대로 | server/routes/orders.js | 제안 |
