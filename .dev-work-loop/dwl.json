@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "project": "order-fullstack",
+  "unit": "repo",
+  "sharing": "team",
+  "repos": {
+    "app": {
+      "remote": "https://github.com/rib-president/order-fullstack.git",
+      "base": "main",
+      "verify": "api, web",
+      "lint": "npm --prefix client run lint",
+      "build": "npm --prefix client run build",
+      "run": "node server/index.js",
+      "port": 4000,
+      "url": "http://localhost:5173",
+      "web_run": "npm --prefix client run dev",
+      "web_port": "5173",
+      "install": "npm --prefix server install && npm --prefix client install"
+    }
+  },
+  "workflow": {
+    "pr": "github",
+    "commit": "model-confirm",
+    "push": "user",
+    "branch": "model",
+    "server": "user",
+    "branch_mode": "feature",
+    "ci": "none",
+    "deploy_check": "none",
+    "pr_draft": "never",
+    "resolve": "user"
+  },
+  "ticket_pattern": "[A-Z][A-Z0-9]+-\\d+",
+  "kb_publish": "pr"
+}
