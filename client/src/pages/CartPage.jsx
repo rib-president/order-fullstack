@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useCart } from '../contexts/CartContext';
 
 export default function CartPage() {
@@ -6,6 +7,7 @@ export default function CartPage() {
     const { items = [], fetchCart, updateQty, removeItem } = useCart();
     const [isOrderModalOpen, setOrderModalOpen] = useState(false);
     const [orderError, setOrderError] = useState(null);
+    const [isOrdering, setIsOrdering] = useState(false);
 
     const [selectedIds, setSelectedIds] = useState([]);
 
@@ -20,6 +22,8 @@ export default function CartPage() {
         }
 
         const selectedItems = items.filter(item => selectedIds.includes(item.id));
+
+        setIsOrdering(true);
 
         try {
             const res = await fetch('http://localhost:4000/order', {
@@ -36,7 +40,14 @@ export default function CartPage() {
             setOrderModalOpen(true);            
         } catch (e) {
             setOrderError(e.message);
+            return;
+        } finally {
+            setIsOrdering(false);
         }
+
+        // 완료 창을 닫지 않고 다른 화면으로 가도 장바구니가 맞도록 바로 다시 조회한다.
+        setSelectedIds([]);
+        await fetchCart();
     };
 
     const handleCloseModal = async () => {
@@ -153,9 +164,10 @@ export default function CartPage() {
             <div className="mt-6 text-center">
                 <button
                     onClick={handleOrder}
-                    className="bg-blue-600 text-white px-8 py-3 rounded hover:bg-blue-700"
+                    disabled={isOrdering}
+                    className="bg-blue-600 text-white px-8 py-3 rounded hover:bg-blue-700 disabled:bg-gray-400"
                 >
-                    주문하기
+                    {isOrdering ? '주문 중...' : '주문하기'}
                 </button>
             </div>
 
@@ -164,6 +176,9 @@ export default function CartPage() {
                     <div className="bg-white p-8 rounded max-w-sm text-center">
                         <h2 className="text-2xl font-bold mb-4">주문 완료!</h2>
                         <p className="mb-6">감사합니다. 주문이 정상적으로 접수되었습니다.</p>
+                        <Link to="/orders" className="text-blue-500 underline mr-4">
+                            주문 내역 보기
+                        </Link>
                         <button
                             onClick={handleCloseModal}
                             className="bg-blue-600 text-white px-6 py-2 rounded hover-bg-blue-700"

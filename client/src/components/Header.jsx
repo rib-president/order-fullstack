@@ -10,14 +10,19 @@ export default function Header() {
             <Link to="/products?reset=1" className="text-xl font-bold text-gray-800">
                 MAIN
             </Link>
-            <Link to="/cart" className="relative text-gray-700 hover:text-blue-600 font-semibold">
-                장바구니
-                {itemCount > 0 && (
-                    <span className="absolute -top-2 -right-4 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
-                        {itemCount}
-                    </span>
-                )}
-            </Link>
+            <nav className="flex items-center gap-6 pr-4">
+                <Link to="/orders" className="text-gray-700 hover:text-blue-600 font-semibold">
+                    주문 내역
+                </Link>
+                <Link to="/cart" className="relative text-gray-700 hover:text-blue-600 font-semibold">
+                    장바구니
+                    {itemCount > 0 && (
+                        <span className="absolute -top-2 -right-4 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                            {itemCount}
+                        </span>
+                    )}
+                </Link>
+            </nav>
         </header>
     );
 }
