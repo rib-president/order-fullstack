@@ -27,8 +27,13 @@ router.post('/', (req, res) => {
             return res.status(404).json({ message: '상품 없음' });
         }
         // 이미 주문해 장바구니에서 빠진 상품이 다시 주문되는 것을 막는다.
-        if (!cart.some(item => Number(item.id) === id)) {
+        const cartItem = cart.find(item => Number(item.id) === id);
+        if (!cartItem) {
             return res.status(400).json({ message: `상품(${product.name})이 장바구니에 없습니다.` });
+        }
+        // 다른 탭에서 수량을 바꾸면 화면의 수량이 장바구니와 다를 수 있다.
+        if (Number(cartItem.qty) !== qty) {
+            return res.status(400).json({ message: `상품(${product.name}) 수량이 장바구니와 다릅니다. 새로고침해 확인해 주세요.` });
         }
         if (product.stock < qty) {
             return res.status(400).json({ message: `상품(${product.name}) 재고 부족` });

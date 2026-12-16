@@ -9,7 +9,7 @@ export default function OrdersPage() {
         hasNextPage,
         isFetching,
         isFetchingNextPage,
-        isLoading,
+        isPending,
         refetch } = useOrders();
 
     // 보는 동안 새 주문이 생기면 다음 페이지에 같은 주문이 다시 올 수 있어 주문 번호로 거른다.
@@ -21,7 +21,7 @@ export default function OrdersPage() {
         <div className="max-w-screen-md mx-auto p-4">
             <h1 className="text-3xl font-bold mb-6">주문 내역</h1>
 
-            {isLoading && <p className="text-gray-500">로딩 중...</p>}
+            {isPending && <p className="text-gray-500">로딩 중...</p>}
 
             {error && (
                 <div role="alert" className="mb-4">

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCart } from '../contexts/CartContext';
 
 export default function CartPage() {
+    const queryClient = useQueryClient();
     const [qtyMap, setQtyMap] = useState({});
     const { items = [], fetchCart, updateQty, removeItem } = useCart();
     const [isOrderModalOpen, setOrderModalOpen] = useState(false);
@@ -45,9 +47,13 @@ export default function CartPage() {
             setIsOrdering(false);
         }
 
+        // 주문 전에 본 내역이 남아 있으면 새 주문이 빠진 채 잠깐 보이므로 비운다.
+        queryClient.removeQueries({ queryKey: ['orders'] });
+
         // 완료 창을 닫지 않고 다른 화면으로 가도 장바구니가 맞도록 바로 다시 조회한다.
+        // 주문은 이미 끝났으므로 조회에 실패해도 주문 실패로 보이지 않게 한다. 창을 닫을 때 다시 조회한다.
         setSelectedIds([]);
-        await fetchCart();
+        await fetchCart().catch(() => {});
     };
 
     const handleCloseModal = async () => {
