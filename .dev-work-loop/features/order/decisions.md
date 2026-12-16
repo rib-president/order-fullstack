@@ -55,7 +55,44 @@
 - 결정: 한 번에 최대 10개
 - 이유: 한 화면에 10개씩만 보여 줌
 
+## 취소는 주문 전체만
+- 일감: order-cancel, 2026-12-17
+- 경로: server/routes/orders.js
+- 결정: 취소 단위: 주문 전체만 취소
+- 대안: 상품별 취소(합계와 표시 방식을 따로 정해야 함)
+- 이유: user-decision(기획 답변). 변경이 작음
+- 제약: 상품별 취소를 더하려면 status, 합계, 재고 복구 수량을 다시 정해야 함
+
+## 취소 기한은 주문 후 1시간이고 기존 주문에도 적용
+- 일감: order-cancel, 2026-12-17
+- 경로: server/data/orders.js
+- 결정: 취소 기한: 주문 후 1시간. 지난 주문은 취소 버튼을 숨김. 이 기능이 생기기 전 주문에도 같은 기한 적용
+- 이유: user-decision(기획 답변). 배송이나 처리 상태가 없어 주문 시각만 기준으로 쓸 수 있음
+
+## 취소하면 재고를 되돌리되 재기동 전 주문은 제외
+- 일감: order-cancel, 2026-12-17
+- 경로: server/routes/orders.js
+- 결정: 재고: 취소하면 그 수량만큼 다시 늘림. 서버를 다시 시작하기 전에 한 주문은 취소만 하고 재고는 늘리지 않음
+- 대안: 항상 되돌림(재기동으로 이미 처음 값이 된 재고가 처음보다 많아짐)
+- 이유: user-decision(기획 답변)
+- 제약: 재고를 파일이나 DB에 저장하게 되면 이 예외를 없애야 함
+
+## 취소한 주문은 내역과 파일에 기한 없이 남김
+- 일감: order-cancel, 2026-12-17
+- 경로: server/data/orders.js
+- 결정: 취소한 주문: 내역에 그대로 두고 '취소됨'으로 표시. 취소한 시각은 화면에 보여 주지 않음. 주문 기록은 지우지 않고 기한 없이 보관
+- 이유: user-decision(기획 답변)
+
+## 취소 가능 여부는 서버가 계산해 내려보냄
+- 일감: order-cancel, 2026-12-17
+- 경로: server/data/orders.js
+- 결정: API 계약: 참/거짓 cancelable. POST /orders/:id/cancel -> 200 {message, order}. 기존 POST /order와 GET /orders의 주문에도 status(ordered/cancelled)와 cancelable을 더함
+- 대안: 기한 시각 cancelableUntil(사용자 PC 시계가 틀리면 버튼이 잘못 보임)
+- 이유: user-decision
+
 ## Unconfirmed assumptions
 | 가정 | 경로 | 처음 일감 | 다시 쓴 일감 |
 |---|---|---|---|
-| 주문 기록의 보존 기한을 두지 않음. 쿠키가 만료된 손님의 주문도 파일에 계속 남음 | server/data/orders.js | order-history, 2026-12-16 | |
+| 주문 기록의 보존 기한을 두지 않음. 쿠키가 만료된 손님의 주문도 파일에 계속 남음 | server/data/orders.js | order-history, 2026-12-16 | 확정: 취소한 주문은 내역과 파일에 기한 없이 남김 (order-cancel) |
+| 동시 취소용 잠금을 두지 않음. 주문 파일 읽기부터 저장까지 동기라 프로세스 하나에서는 겹치지 않음 | server/data/orders.js | order-cancel, 2026-12-17 | |
+| 취소 시각(cancelledAt)은 파일에만 남기고 응답에 넣지 않음. 나중에 되살릴 수 없는 값이라 기록만 해 둠 | server/data/orders.js | order-cancel, 2026-12-17 | |

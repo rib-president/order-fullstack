@@ -4,7 +4,8 @@
 - 상태: 확정
 - 권한: 누구나. `guestId` 쿠키(httpOnly, sameSite=lax, 1년)로 주문자를 구분하고 없으면 발급
 - 요청: `items` (배열, 필수). 원소는 `id` (상품 번호, 필수), `qty` (1 이상 정수, 필수). 그 밖의 필드(name, price 등)는 쓰지 않음
-- 응답 200: `{"message": "주문 완료", "order": {"id": "20261216-0001", "createdAt": "2026-12-16T12:00:00.000Z", "items": [{"id": 1, "name": "상품 A", "price": 10000, "qty": 2, "image": "https://..."}], "totalPrice": 20000}}`
+- 응답 200: `{"message": "주문 완료", "order": {"id": "20261216-0001", "createdAt": "2026-12-16T12:00:00.000Z", "items": [{"id": 1, "name": "상품 A", "price": 10000, "qty": 2, "image": "https://..."}], "totalPrice": 20000, "status": "ordered", "cancelable": true}}`
+  - `status`: "ordered" / "cancelled". `cancelable`: 지금 취소할 수 있는지(참/거짓)
 - 에러 (본문 `{message}`, 화면은 주문 실패 창에 표시)
   - 400: items가 비었거나 배열이 아님, 수량 오류, 장바구니에 없는 상품, 장바구니와 다른 수량, 재고 부족
   - 404: 상품 없음
@@ -12,6 +13,7 @@
   - 500: 주문 파일을 읽거나 저장하지 못함
 - 오류이면 재고, 장바구니, 내역이 모두 그대로
 - 변경: order-history, 2026-12-16, 응답에 order 추가, 400 사유 추가, 409와 500 추가
+- 변경: order-cancel, 2026-12-17, order에 status와 cancelable 추가
 
 ## GET /orders
 - 상태: 확정
@@ -21,3 +23,17 @@
 - 페이징과 정렬: 최신 주문부터, 고정
 - 에러: 500 주문 파일을 읽지 못함 (화면은 오류 문구와 다시 시도)
 - 변경: order-history, 2026-12-16, 새로 만듦
+- 취소한 주문도 목록과 `total`에 남음. `cancelable`은 서버가 응답할 때 계산(주문 후 1시간 안이고 취소하지 않았으면 true)
+- 변경: order-cancel, 2026-12-17, 주문마다 status와 cancelable 추가
+
+## POST /orders/:id/cancel
+- 상태: 확정
+- 권한: `guestId` 쿠키의 주문만. 남의 주문은 없는 주문과 같은 404
+- 요청: 경로의 `id` (주문번호). 본문 없음
+- 응답 200: `{"message": "주문 취소 완료", "order": {"id": "20261216-0001", "createdAt": "2026-12-16T12:00:00.000Z", "items": [{"id": 1, "name": "상품 A", "price": 10000, "qty": 2, "image": "https://..."}], "totalPrice": 20000, "status": "cancelled", "cancelable": false}}`
+- 에러 (본문 `{message}`, 화면은 그 주문에 이유를 표시하고 내역을 다시 조회)
+  - 404: 없는 주문, 남의 주문
+  - 409: 이미 취소함, 주문 후 1시간이 지남
+  - 500: 주문 파일을 읽거나 저장하지 못함
+- 오류이면 재고와 기록이 그대로. 성공하면 수량만큼 재고를 늘림. 서버를 다시 시작하기 전에 한 주문은 재고를 늘리지 않음
+- 변경: order-cancel, 2026-12-17, 새로 만듦
