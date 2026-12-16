@@ -14,6 +14,7 @@ export default function OrdersPage() {
         refetch } = useOrders();
 
     const cancelDialogRef = useRef(null);
+    const isCancelSentRef = useRef(false);
     const [cancelId, setCancelId] = useState(null);
     const {
         mutate: cancelOrder,
@@ -29,7 +30,18 @@ export default function OrdersPage() {
     };
 
     const handleCancel = () => {
-        cancelOrder(cancelId, { onSettled: () => cancelDialogRef.current?.close() });
+        // 버튼은 다시 그려진 뒤에야 잠기므로, 그 전에 또 눌린 것은 여기서 막는다.
+        if (isCancelSentRef.current) return;
+        isCancelSentRef.current = true;
+
+        cancelOrder(cancelId, {
+            onSettled: () => {
+                isCancelSentRef.current = false;
+                cancelDialogRef.current?.close();
+                // 창을 연 취소 버튼은 잠겼거나 사라져 포커스를 돌려받지 못한다.
+                document.getElementById(`order-${cancelId}`)?.focus();
+            },
+        });
     };
 
     // 보는 동안 새 주문이 생기면 다음 페이지에 같은 주문이 다시 올 수 있어 주문 번호로 거른다.
@@ -71,7 +83,7 @@ export default function OrdersPage() {
                 {orders.map(({ id, createdAt, items, totalPrice, status, cancelable }) => (
                     <li key={id} className="border p-4 rounded">
                         <div className="flex flex-wrap justify-between gap-2 border-b pb-2 mb-4">
-                            <h2 className="font-semibold">
+                            <h2 id={`order-${id}`} tabIndex={-1} className="font-semibold">
                                 주문번호 {id}
                                 {status === 'cancelled' && (
                                     <span className="ml-2 px-2 py-0.5 text-sm bg-gray-200 text-gray-700 rounded">취소됨</span>
