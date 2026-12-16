@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ORDERS_FILE = path.join(__dirname, 'orders.json');
+const CANCEL_LIMIT_MS = 60 * 60 * 1000;
 
 // shortcut: 요청마다 파일 전체를 읽고 쓴다. 주문이 수만 건으로 늘면 DB로 옮긴다.
 function readOrders() {
@@ -37,8 +38,25 @@ function nextOrderId(orders, now) {
     return prefix + String(lastSeq + 1).padStart(4, '0');
 }
 
-function toPublicOrder({ id, createdAt, items, totalPrice }) {
-    return { id, createdAt, items, totalPrice };
+// 취소 기능이 생기기 전 주문에는 status가 없다.
+function isCancelled(order) {
+    return order.status === 'cancelled';
+}
+
+function isWithinCancelLimit(order) {
+    return Date.now() - Date.parse(order.createdAt) <= CANCEL_LIMIT_MS;
+}
+
+function toPublicOrder(order) {
+    const { id, createdAt, items, totalPrice } = order;
+    return {
+        id,
+        createdAt,
+        items,
+        totalPrice,
+        status: isCancelled(order) ? 'cancelled' : 'ordered',
+        cancelable: !isCancelled(order) && isWithinCancelLimit(order),
+    };
 }
 
 function addOrder(guestId, items) {
@@ -50,6 +68,7 @@ function addOrder(guestId, items) {
         createdAt: now.toISOString(),
         items,
         totalPrice: items.reduce((sum, item) => sum + item.price * item.qty, 0),
+        status: 'ordered',
     };
 
     writeOrders([...orders, order]);
@@ -64,4 +83,19 @@ function findOrdersByGuest(guestId) {
         .map(toPublicOrder);
 }
 
-module.exports = { addOrder, findOrdersByGuest };
+// 읽기부터 저장까지 동기로 처리해, 같은 주문의 취소가 겹쳐도 한 번만 성공한다.
+function cancelOrder(guestId, id) {
+    const orders = readOrders();
+    const order = orders.find(order => order.id === id && order.guestId === guestId);
+
+    if (!order) return { failure: 'notFound' };
+    if (isCancelled(order)) return { failure: 'alreadyCancelled' };
+    if (!isWithinCancelLimit(order)) return { failure: 'expired' };
+
+    order.status = 'cancelled';
+    order.cancelledAt = new Date().toISOString();
+    writeOrders(orders);
+    return { order: toPublicOrder(order) };
+}
+
+module.exports = { addOrder, findOrdersByGuest, cancelOrder };

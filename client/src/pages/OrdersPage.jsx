@@ -1,5 +1,6 @@
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useOrders } from '../hooks/useOrders';
+import { useCancelOrder, useOrders } from '../hooks/useOrders';
 
 export default function OrdersPage() {
     const {
@@ -11,6 +12,37 @@ export default function OrdersPage() {
         isFetchingNextPage,
         isPending,
         refetch } = useOrders();
+
+    const cancelDialogRef = useRef(null);
+    const isCancelSentRef = useRef(false);
+    const [cancelId, setCancelId] = useState(null);
+    const {
+        mutate: cancelOrder,
+        isPending: isCancelling,
+        error: cancelError,
+        variables: lastCancelId,
+        reset: resetCancel } = useCancelOrder();
+
+    const openCancelDialog = (id) => {
+        resetCancel();
+        setCancelId(id);
+        cancelDialogRef.current.showModal();
+    };
+
+    const handleCancel = () => {
+        // 버튼은 다시 그려진 뒤에야 잠기므로, 그 전에 또 눌린 것은 여기서 막는다.
+        if (isCancelSentRef.current) return;
+        isCancelSentRef.current = true;
+
+        cancelOrder(cancelId, {
+            onSettled: () => {
+                isCancelSentRef.current = false;
+                cancelDialogRef.current?.close();
+                // 창을 연 취소 버튼은 잠겼거나 사라져 포커스를 돌려받지 못한다.
+                document.getElementById(`order-${cancelId}`)?.focus();
+            },
+        });
+    };
 
     // 보는 동안 새 주문이 생기면 다음 페이지에 같은 주문이 다시 올 수 있어 주문 번호로 거른다.
     const orders = [...new Map(
@@ -36,6 +68,10 @@ export default function OrdersPage() {
                 </div>
             )}
 
+            {cancelError && data && !orders.some(order => order.id === lastCancelId) && (
+                <p role="alert" className="mb-4 text-red-500">주문번호 {lastCancelId}: {cancelError.message}</p>
+            )}
+
             {data && orders.length === 0 && !error && (
                 <div className="text-center text-gray-500">
                     <p className="mb-4">주문 내역이 없습니다.</p>
@@ -44,10 +80,15 @@ export default function OrdersPage() {
             )}
 
             <ul className="space-y-4">
-                {orders.map(({ id, createdAt, items, totalPrice }) => (
+                {orders.map(({ id, createdAt, items, totalPrice, status, cancelable }) => (
                     <li key={id} className="border p-4 rounded">
                         <div className="flex flex-wrap justify-between gap-2 border-b pb-2 mb-4">
-                            <h2 className="font-semibold">주문번호 {id}</h2>
+                            <h2 id={`order-${id}`} tabIndex={-1} className="font-semibold">
+                                주문번호 {id}
+                                {status === 'cancelled' && (
+                                    <span className="ml-2 px-2 py-0.5 text-sm bg-gray-200 text-gray-700 rounded">취소됨</span>
+                                )}
+                            </h2>
                             <time dateTime={createdAt} className="text-gray-600">
                                 {new Date(createdAt).toLocaleString('ko-KR')}
                             </time>
@@ -68,6 +109,22 @@ export default function OrdersPage() {
                             <span>합계</span>
                             <span>{totalPrice.toLocaleString()}원</span>
                         </div>
+                        {cancelable && (
+                            <div className="mt-4 text-right">
+                                <button
+                                    onClick={() => openCancelDialog(id)}
+                                    // 더 보기 중에 취소하면 내역을 다시 조회하면서 더 보기가 중단된다.
+                                    disabled={isCancelling || isFetchingNextPage}
+                                    aria-label={`주문번호 ${id} 취소`}
+                                    className="text-red-500 hover:underline disabled:text-gray-400 disabled:no-underline"
+                                >
+                                    주문 취소
+                                </button>
+                            </div>
+                        )}
+                        {cancelError && lastCancelId === id && !(cancelError.isResultUnknown && status === 'cancelled') && (
+                            <p role="alert" className="mt-2 text-right text-red-500">{cancelError.message}</p>
+                        )}
                     </li>
                 ))}
             </ul>
@@ -83,6 +140,33 @@ export default function OrdersPage() {
                     </button>
                 </div>
             )}
+
+            <dialog
+                ref={cancelDialogRef}
+                aria-labelledby="cancel-dialog-title"
+                onCancel={(e) => { if (isCancelling) e.preventDefault(); }}
+                onKeyDown={(e) => { if (isCancelling && e.key === 'Escape') e.preventDefault(); }}
+                className="p-8 rounded max-w-sm text-center backdrop:bg-black/50"
+            >
+                <h2 id="cancel-dialog-title" className="text-2xl font-bold mb-4">주문을 취소할까요?</h2>
+                <p className="mb-6">주문번호 {cancelId}의 상품이 모두 취소되며 되돌릴 수 없습니다.</p>
+                <div className="flex justify-center gap-4">
+                    <button
+                        onClick={() => cancelDialogRef.current.close()}
+                        disabled={isCancelling}
+                        className="border px-6 py-2 rounded disabled:text-gray-400"
+                    >
+                        닫기
+                    </button>
+                    <button
+                        onClick={handleCancel}
+                        disabled={isCancelling}
+                        className="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700 disabled:bg-gray-400"
+                    >
+                        {isCancelling ? '취소 중...' : '주문 취소'}
+                    </button>
+                </div>
+            </dialog>
         </div>
     );
 }
