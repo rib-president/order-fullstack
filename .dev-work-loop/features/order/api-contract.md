@@ -28,13 +28,14 @@
 ## GET /orders
 - 상태: 확정
 - 권한: `guestId` 쿠키의 주문만. 쿠키가 없으면 빈 목록
-- 요청: `page` (기본 1), `size` (기본 10, 최대 50). 잘못된 값은 기본값
+- 요청: `page` (기본 1), `size` (기본 10, 최대 10). 잘못된 값은 기본값, 10보다 크면 10
 - 응답 200: `{"items": [<POST /order의 order와 같은 꼴>], "total": 1}`. `guestId`는 넣지 않음
 - 페이징과 정렬: 최신 주문부터, 고정
 - 에러: 500 주문 파일을 읽지 못함 (화면은 오류 문구와 다시 시도)
 - 변경: order-history, 2026-12-16, 새로 만듦
 - 취소한 주문도 목록과 `total`에 남음. `cancelable`은 서버가 응답할 때 계산(주문 후 1시간 안이고 취소하지 않았으면 true)
 - 변경: order-cancel, 2026-12-17, 주문마다 status와 cancelable 추가
+- 변경: order-list-limit, 2026-12-24, size 최대 50 -> 10
 
 ## POST /orders/:id/cancel
 - 상태: 확정
