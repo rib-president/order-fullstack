@@ -8,6 +8,9 @@ const SKIPPED_MESSAGES = {
     partial: ({ requestedQty, addedQty }) => `재고가 부족해 ${requestedQty}개 중 ${addedQty}개만 담았습니다.`,
 };
 
+// 응답이 더블클릭보다 빨리 오므로 담은 뒤에도 잠깐 잠가 두 번 담기지 않게 한다.
+const REORDER_UNLOCK_DELAY_MS = 1000;
+
 export default function OrdersPage() {
     const {
         data,
@@ -29,7 +32,8 @@ export default function OrdersPage() {
         variables: lastCancelId,
         reset: resetCancel } = useCancelOrder();
 
-    const isReorderSentRef = useRef(false);
+    const isReorderLockedRef = useRef(false);
+    const [isReorderLocked, setIsReorderLocked] = useState(false);
     const {
         mutate: reorder,
         isPending: isReordering,
@@ -39,11 +43,17 @@ export default function OrdersPage() {
 
     const handleReorder = (id) => {
         // 담을 때마다 수량이 더해지므로, 버튼이 잠기기 전에 또 눌린 것도 막는다.
-        if (isReorderSentRef.current || isCancelling) return;
-        isReorderSentRef.current = true;
+        if (isReorderLockedRef.current || isCancelling) return;
+        isReorderLockedRef.current = true;
+        setIsReorderLocked(true);
 
         reorder(id, {
-            onSettled: () => { isReorderSentRef.current = false; },
+            onSettled: () => {
+                setTimeout(() => {
+                    isReorderLockedRef.current = false;
+                    setIsReorderLocked(false);
+                }, REORDER_UNLOCK_DELAY_MS);
+            },
         });
     };
 
@@ -137,7 +147,7 @@ export default function OrdersPage() {
                             <button
                                 onClick={() => handleReorder(id)}
                                 // disabled로 잠그면 키보드 포커스를 잃는다. 눌린 것은 handleReorder가 막는다.
-                                aria-disabled={isReordering || isCancelling}
+                                aria-disabled={isReorderLocked || isCancelling}
                                 aria-label={`주문번호 ${id} 다시 담기`}
                                 className="text-blue-500 hover:underline aria-disabled:text-gray-400 aria-disabled:no-underline"
                             >
