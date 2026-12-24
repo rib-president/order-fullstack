@@ -8,6 +8,7 @@
 - 안 된 방법: 라우트 안에서 장바구니에 담겨 있는지 확인
 - 해결: 세션을 읽기 전에 세션 쿠키로 잠그고 응답이 끝난 뒤(close) 풀기. 장바구니 API는 잠그지 않았으므로 같은 문제가 남아 있음
 - 사례: order-history, 2026-12-16
+- 사례: reorder, 2026-12-24, 다시 담기는 주문과 함께 잠갔지만, 장바구니 담기, 수량 변경, 삭제와 겹치면 지운 상품이 되살아나거나 담은 상품이 빠짐
 
 ## API 서버는 코드를 고쳐도 다시 띄워야 반영됨
 - 경로: server/index.js
@@ -23,6 +24,13 @@
 - 해결: http://127.0.0.1:<포트>에 띄운 페이지의 폼 전송으로도 guestId와 내역이 그대로인지 확인
 - 사례: block-cross-origin, 2026-12-24
 
+## 응답이 빠르면 처리 중 잠금만으로는 더블클릭이 두 번 처리됨
+- 경로: client/src/pages/OrdersPage.jsx
+- 증상: 누를 때마다 더해지는 버튼을 더블클릭하면 두 번 처리됨. 로컬 응답이 약 3ms라 두 번째 클릭 전에 잠금이 풀림
+- 안 된 방법: 처리 중에만 버튼 잠금
+- 해결: 응답 뒤에도 1초 더 잠금. 검증은 50~200ms 간격의 두 번 클릭으로 함(0ms 간격으로는 드러나지 않음)
+- 사례: reorder, 2026-12-24
+
 ## Regression test candidates
 | 일감 | 확인할 것 | 경로 | 상태 |
 |---|---|---|---|
@@ -31,3 +39,5 @@
 | order-cancel | 같은 주문을 동시에 여러 번 취소하면 1건만 200이고 나머지는 409, 재고는 한 번만 늘어남 | server/routes/orders.js | 제안 |
 | order-cancel | 서버를 다시 띄우기 전 주문을 취소하면 200이고 재고는 그대로 | server/routes/orders.js | 제안 |
 | block-cross-origin | Origin이 다른 출처이거나 null인 변경 요청은 403이고 Set-Cookie가 없으며 주문, 재고, 장바구니가 그대로 | server/middleware/sameOriginOnly.js | 제안 |
+| reorder | 같은 세션으로 POST /order와 POST /orders/:id/reorder를 동시에 보내면 하나만 200이고 나머지는 409 | server/middleware/oneOrderAtATime.js | 제안 |
+| reorder | 담긴 수량이 재고보다 많을 때 다시 담으면 200이고 담긴 수량은 줄지 않으며 skipped의 reason이 soldOut | server/routes/orders.js | 제안 |
