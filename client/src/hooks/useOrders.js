@@ -62,3 +62,13 @@ export function useCancelOrder() {
         },
     });
 }
+
+export function useReorder() {
+    const { reorder } = useCart();
+
+    return useMutation({
+        // 오프라인에서 미뤄 둔 요청이 나중에 담기지 않도록 바로 보낸다.
+        networkMode: 'always',
+        mutationFn: reorder,
+    });
+}

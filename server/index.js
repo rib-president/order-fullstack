@@ -22,6 +22,7 @@ app.use(sameOriginOnly(CLIENT_ORIGIN));
 app.use(express.json());
 
 app.use('/order', oneOrderAtATime);
+app.post('/orders/:id/reorder', oneOrderAtATime);
 
 app.use(session({
     secret: 'test-key',
