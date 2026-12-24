@@ -4,7 +4,7 @@ const products = require('../data/products');
 const { findOrdersByGuest, findOrder, cancelOrder } = require('../data/orders');
 
 const DEFAULT_SIZE = 10;
-const MAX_SIZE = 50;
+const MAX_SIZE = 10;
 
 // 재고는 서버를 띄울 때마다 처음 값으로 돌아간다.
 const STOCK_RESET_AT = Date.now();
