@@ -41,3 +41,4 @@
 | block-cross-origin | Origin이 다른 출처이거나 null인 변경 요청은 403이고 Set-Cookie가 없으며 주문, 재고, 장바구니가 그대로 | server/middleware/sameOriginOnly.js | 제안 |
 | reorder | 같은 세션으로 POST /order와 POST /orders/:id/reorder를 동시에 보내면 하나만 200이고 나머지는 409 | server/middleware/oneOrderAtATime.js | 제안 |
 | reorder | 담긴 수량이 재고보다 많을 때 다시 담으면 200이고 담긴 수량은 줄지 않으며 skipped의 reason이 soldOut | server/routes/orders.js | 제안 |
+| order-list-limit | 주문이 10건 넘을 때 GET /orders에 size=11이나 50을 보내면 최신 10건만, size=50&page=2면 11번째부터 10건 | server/routes/orders.js | 제안 |
