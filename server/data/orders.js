@@ -83,6 +83,11 @@ function findOrdersByGuest(guestId) {
         .map(toPublicOrder);
 }
 
+function findOrder(guestId, id) {
+    const order = readOrders().find(order => order.id === id && order.guestId === guestId);
+    return order && toPublicOrder(order);
+}
+
 // 읽기부터 저장까지 동기로 처리해, 같은 주문의 취소가 겹쳐도 한 번만 성공한다.
 function cancelOrder(guestId, id) {
     const orders = readOrders();
@@ -98,4 +103,4 @@ function cancelOrder(guestId, id) {
     return { order: toPublicOrder(order) };
 }
 
-module.exports = { addOrder, findOrdersByGuest, cancelOrder };
+module.exports = { addOrder, findOrdersByGuest, findOrder, cancelOrder };
