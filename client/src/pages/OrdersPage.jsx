@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useCancelOrder, useOrders } from '../hooks/useOrders';
+import { useCancelOrder, useOrders, useReorder } from '../hooks/useOrders';
+
+const SKIPPED_MESSAGES = {
+    notFound: () => '지금은 판매하지 않는 상품입니다.',
+    soldOut: () => '더 담을 재고가 없습니다.',
+    partial: ({ requestedQty, addedQty }) => `재고가 부족해 ${requestedQty}개 중 ${addedQty}개만 담았습니다.`,
+};
 
 export default function OrdersPage() {
     const {
@@ -22,6 +28,24 @@ export default function OrdersPage() {
         error: cancelError,
         variables: lastCancelId,
         reset: resetCancel } = useCancelOrder();
+
+    const isReorderSentRef = useRef(false);
+    const {
+        mutate: reorder,
+        isPending: isReordering,
+        data: reorderResult,
+        error: reorderError,
+        variables: lastReorderId } = useReorder();
+
+    const handleReorder = (id) => {
+        // 담을 때마다 수량이 더해지므로, 버튼이 잠기기 전에 또 눌린 것도 막는다.
+        if (isReorderSentRef.current || isCancelling) return;
+        isReorderSentRef.current = true;
+
+        reorder(id, {
+            onSettled: () => { isReorderSentRef.current = false; },
+        });
+    };
 
     const openCancelDialog = (id) => {
         resetCancel();
@@ -109,18 +133,48 @@ export default function OrdersPage() {
                             <span>합계</span>
                             <span>{totalPrice.toLocaleString()}원</span>
                         </div>
-                        {cancelable && (
-                            <div className="mt-4 text-right">
+                        <div className="mt-4 flex justify-end gap-4">
+                            <button
+                                onClick={() => handleReorder(id)}
+                                // disabled로 잠그면 키보드 포커스를 잃는다. 눌린 것은 handleReorder가 막는다.
+                                aria-disabled={isReordering || isCancelling}
+                                aria-label={`주문번호 ${id} 다시 담기`}
+                                className="text-blue-500 hover:underline aria-disabled:text-gray-400 aria-disabled:no-underline"
+                            >
+                                {isReordering && lastReorderId === id ? '담는 중...' : '다시 담기'}
+                            </button>
+                            {cancelable && (
                                 <button
                                     onClick={() => openCancelDialog(id)}
                                     // 더 보기 중에 취소하면 내역을 다시 조회하면서 더 보기가 중단된다.
-                                    disabled={isCancelling || isFetchingNextPage}
+                                    disabled={isCancelling || isFetchingNextPage || isReordering}
                                     aria-label={`주문번호 ${id} 취소`}
                                     className="text-red-500 hover:underline disabled:text-gray-400 disabled:no-underline"
                                 >
                                     주문 취소
                                 </button>
-                            </div>
+                            )}
+                        </div>
+                        <div role="status">
+                            {reorderResult && lastReorderId === id && (
+                                <div className="mt-2 text-right">
+                                    <p>{reorderResult.message}</p>
+                                    <ul className="text-sm text-gray-600">
+                                        {reorderResult.skipped.map(item => (
+                                            <li key={item.id}>{item.name}: {SKIPPED_MESSAGES[item.reason](item)}</li>
+                                        ))}
+                                        {reorderResult.priceChanged.map(item => (
+                                            <li key={item.id}>
+                                                {item.name}: 가격이 {item.orderedPrice.toLocaleString()}원에서 {item.price.toLocaleString()}원으로 바뀌었습니다.
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <Link to="/cart" className="text-blue-500 underline">장바구니 보기</Link>
+                                </div>
+                            )}
+                        </div>
+                        {reorderError && lastReorderId === id && (
+                            <p role="alert" className="mt-2 text-right text-red-500">{reorderError.message}</p>
                         )}
                         {cancelError && lastCancelId === id && !(cancelError.isResultUnknown && status === 'cancelled') && (
                             <p role="alert" className="mt-2 text-right text-red-500">{cancelError.message}</p>

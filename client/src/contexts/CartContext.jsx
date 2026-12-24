@@ -1,9 +1,11 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
 
 const CartContext = createContext();
 
 export function CartProvider({ children }) {
     const [cart, setCart] = useState([]);
+    // 먼저 보낸 조회가 늦게 도착해 새 장바구니를 덮지 않도록 순서를 센다.
+    const cartVersionRef = useRef(0);
 
     useEffect(() => {
         fetchCart();
@@ -11,12 +13,13 @@ export function CartProvider({ children }) {
 
     
     const fetchCart = async () => {
+        const version = ++cartVersionRef.current;
         const res = await fetch('http://localhost:4000/cart', {
             method: 'GET',
             credentials: 'include'
         });
         const data = await res.json();
-        setCart(data);
+        if (version === cartVersionRef.current) setCart(data);
         return data;
     }
 
@@ -52,8 +55,29 @@ export function CartProvider({ children }) {
         setCart(data);
     };
 
+    const reorder = async (orderId) => {
+        let res;
+        let data;
+        try {
+            res = await fetch(`http://localhost:4000/orders/${orderId}/reorder`, {
+                method: 'POST',
+                credentials: 'include'
+            });
+            data = await res.json();
+        } catch {
+            // 응답만 못 받고 담겼을 수 있다. 다시 누르면 또 더해지므로 실패로 단정하지 않는다.
+            fetchCart().catch(() => {});
+            throw new Error('담은 결과를 확인하지 못했습니다. 장바구니를 확인해 주세요.');
+        }
+        if (!res.ok) throw new Error(data.message || '장바구니에 담지 못했습니다.');
+
+        cartVersionRef.current += 1;
+        setCart(data.cart);
+        return data;
+    };
+
     return (
-        <CartContext.Provider value={{ items:cart, fetchCart, addItem, removeItem, updateQty }}>
+        <CartContext.Provider value={{ items:cart, fetchCart, addItem, removeItem, updateQty, reorder }}>
             {children}
         </CartContext.Provider>
     );
