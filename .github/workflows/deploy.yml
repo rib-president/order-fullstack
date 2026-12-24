@@ -1,0 +1,59 @@
+# main에 머지되면 화면(client)을 빌드해 GitHub 릴리스로 올린다.
+# 저장소 변수 RELEASE_CHANNEL이 필요하다. stable이면 정식 릴리스, 다른 값이면 사전 릴리스로 올린다.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RELEASE_CHANNEL: ${{ vars.RELEASE_CHANNEL }}
+    steps:
+      - name: Check RELEASE_CHANNEL
+        run: |
+          if [ -z "$RELEASE_CHANNEL" ]; then
+            echo "::error title=RELEASE_CHANNEL 없음::저장소 변수 RELEASE_CHANNEL이 없어 배포를 멈췄습니다. 변수를 추가한 뒤 이 실행을 다시 돌리세요."
+            exit 1
+          fi
+          if ! printf '%s' "$RELEASE_CHANNEL" | grep -qxE '[a-z0-9][a-z0-9-]*'; then
+            echo "::error title=RELEASE_CHANNEL 형식 오류::RELEASE_CHANNEL에는 소문자, 숫자, 하이픈만 쓸 수 있습니다."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Build client
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: web-${{ vars.RELEASE_CHANNEL }}-${{ github.run_number }}
+        run: |
+          asset="order-fullstack-web-${GITHUB_SHA::7}.zip"
+          (cd client/dist && zip -qr "$GITHUB_WORKSPACE/$asset" .)
+          args=(--target "$GITHUB_SHA" --title "$TAG" --notes "채널: $RELEASE_CHANNEL, 커밋: $GITHUB_SHA")
+          if [ "$RELEASE_CHANNEL" != "stable" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" "$asset" "${args[@]}"
