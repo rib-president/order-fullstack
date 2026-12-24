@@ -15,7 +15,8 @@
       "url": "http://localhost:5173",
       "web_run": "npm --prefix client run dev",
       "web_port": "5173",
-      "install": "npm --prefix server install && npm --prefix client install"
+      "install": "npm --prefix server install && npm --prefix client install",
+      "deploy": "github-actions"
     }
   },
   "workflow": {
