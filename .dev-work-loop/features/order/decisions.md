@@ -90,9 +90,27 @@
 - 대안: 기한 시각 cancelableUntil(사용자 PC 시계가 틀리면 버튼이 잘못 보임)
 - 이유: user-decision
 
+## 모든 변경 요청은 우리 화면에서 온 것만 받음
+- 일감: block-cross-origin, 2026-12-24
+- 경로: server/index.js, server/middleware/sameOriginOnly.js
+- 결정: 적용 범위: 모든 변경 요청. 새 API도 자동으로 막음. 거절 응답: 403과 "허용되지 않은 요청입니다."
+- 대안: /cart, /order, /orders에만 걸기(새 API를 만들 때 빠뜨릴 수 있음)
+- 이유: user-decision. cors는 응답을 읽는 것만 막고 요청은 처리함
+- 제약: 나중에 만들 로그인이나 외부 서비스 호출에도 걸림. 쿠키와 세션 처리보다 먼저 등록해야 함
+
+## Origin이 아예 없는 요청은 통과
+- 일감: block-cross-origin, 2026-12-24
+- 경로: server/middleware/sameOriginOnly.js
+- 결정: 출처 표시(Origin)가 아예 없는 요청: 통과. curl과 스크립트가 지금처럼 됨
+- 대안: 거절(curl과 검증 스크립트가 Origin을 넣어야 함)
+- 이유: user-decision
+- 제약: Origin을 빼고 보내는 브라우저나 확장 프로그램은 막지 못함
+
 ## Unconfirmed assumptions
 | 가정 | 경로 | 처음 일감 | 다시 쓴 일감 |
 |---|---|---|---|
 | 주문 기록의 보존 기한을 두지 않음. 쿠키가 만료된 손님의 주문도 파일에 계속 남음 | server/data/orders.js | order-history, 2026-12-16 | 확정: 취소한 주문은 내역과 파일에 기한 없이 남김 (order-cancel) |
 | 동시 취소용 잠금을 두지 않음. 주문 파일 읽기부터 저장까지 동기라 프로세스 하나에서는 겹치지 않음 | server/data/orders.js | order-cancel, 2026-12-17 | |
 | 취소 시각(cancelledAt)은 파일에만 남기고 응답에 넣지 않음. 나중에 되살릴 수 없는 값이라 기록만 해 둠 | server/data/orders.js | order-cancel, 2026-12-17 | |
+| 토큰 대신 Origin 헤더로 판정하고 null은 거절. 허용 출처가 하나이고, no-referrer 페이지의 폼은 Chrome이 null을 붙임 | server/middleware/sameOriginOnly.js | block-cross-origin, 2026-12-24 | |
+| 세션 쿠키의 sameSite는 바꾸지 않음. 다른 출처의 변경 요청은 쿠키 처리 전에 막힘(Origin 없는 요청은 예외) | server/index.js | block-cross-origin, 2026-12-24 | |
