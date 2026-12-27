@@ -1,3 +1,4 @@
 node_modules/
 .DS_Store
 server/data/orders.json*
+server/data/wishlist.json*

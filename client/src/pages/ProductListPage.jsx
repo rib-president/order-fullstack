@@ -3,6 +3,8 @@ import { useProducts } from '../hooks/useProducts';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import SearchBar from '../components/SearchBar';
+import WishControl from '../components/WishControl';
+import WishlistError from '../components/WishlistError';
 import useScrollRestoration from '../hooks/useScrollRestoration';
 
 
@@ -66,11 +68,12 @@ export default function ProductListPage() {
 
             {isLoading && <p className="p-4">로딩 중...</p>}
             {error && <p className="p-4 text-red-500">에러 발생: {error.message}</p>}
+            <WishlistError />
                 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pb-8 max-w-full overflow-x-hidden">
                 {data?.pages.flatMap(page =>
                     page.items.map(product => (
-                        <ProductCard key={product.id} product={product} />
+                        <ProductCard key={product.id} product={product} wishButton={<WishControl product={product} />} />
                     ))
                 )}                
             </div>
