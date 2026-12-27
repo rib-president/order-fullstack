@@ -121,8 +121,10 @@ export default function CartPage() {
         isRemoveSentRef.current = false;
         setIsRemoving(false);
         setRemoveError(errorMessage);
-        shouldMoveFocusRef.current = true;
-        removeDialogRef.current?.close();
+        if (removeDialogRef.current?.open) {
+            shouldMoveFocusRef.current = true;
+            removeDialogRef.current.close();
+        }
     };
 
     // 창을 연 버튼은 잠겼거나 사라져 포커스를 돌려받지 못하므로, 창이 닫힌 뒤 화면에 남은 문구로 옮긴다.
@@ -264,17 +266,18 @@ export default function CartPage() {
                     고른 상품 {removeTargetIds.length}개를 장바구니에서 뺄까요?
                 </h2>
                 <div className="flex justify-center gap-4">
+                    {/* disabled로 잠그면 포커스가 창 밖으로 나가 Esc를 막지 못한다. 눌린 것은 처리하는 쪽에서 막는다. */}
                     <button
-                        onClick={() => removeDialogRef.current.close()}
-                        disabled={isRemoving}
-                        className="border px-6 py-2 rounded disabled:text-gray-400"
+                        onClick={() => { if (!isRemoving) removeDialogRef.current.close(); }}
+                        aria-disabled={isRemoving}
+                        className="border px-6 py-2 rounded aria-disabled:text-gray-400 aria-disabled:cursor-not-allowed"
                     >
                         닫기
                     </button>
                     <button
                         onClick={handleRemoveSelected}
-                        disabled={isRemoving}
-                        className="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700 disabled:bg-gray-400"
+                        aria-disabled={isRemoving}
+                        className="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700 aria-disabled:bg-gray-400 aria-disabled:cursor-not-allowed"
                     >
                         {isRemoving ? '빼는 중...' : '빼기'}
                     </button>
