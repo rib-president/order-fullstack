@@ -17,6 +17,7 @@
 - 사례: order-history, 2026-12-16
 - 사례: order-cancel, 2026-12-17, 같은 저장소를 두 폴더에 받아 쓰면 다른 폴더의 서버가 4000을 쓰고 있어도 떠 있는 것으로 보임. 뜬 프로세스의 실행 폴더(lsof -a -p <pid> -d cwd)가 검증할 폴더인지 확인
 - 사례: cart-qty-validation, 2026-12-27, 포트 4000이 코드에 박혀 있어 worktree 서버를 함께 띄울 수 없음. 저장소 밖 스크립트에서 net.Server.prototype.listen의 4000을 다른 포트로 바꾸고 node -r <스크립트> server/index.js로 띄움
+- 사례: wishlist-add-to-cart, 2026-12-27, 옛 서버가 4000을 쥔 채 새로 띄우면 '서버 실행됨'을 찍고 오류 없이 바로 끝남(Express 5가 포트 오류도 listen 콜백으로 넘김). 먼저 옛 프로세스를 내리고 시작 시각으로 확인
 
 ## localhost의 다른 포트로만 확인하면 다른 사이트에서 나는 피해가 안 보임
 - 경로: server/middleware/guest.js
@@ -32,6 +33,12 @@
 - 해결: 응답 뒤에도 1초 더 잠금. 검증은 50~200ms 간격의 두 번 클릭으로 함(0ms 간격으로는 드러나지 않음)
 - 사례: reorder, 2026-12-24
 - 사례: wishlist, 2026-12-27, 찜 목록에서 해제하면 다음 카드가 같은 자리로 와, 누른 상품만 잠그면 둘째 클릭이 옆 상품을 해제함. 누르면 사라지는 목록은 화면의 모든 버튼을 함께 잠금(client/src/pages/WishlistPage.jsx)
+
+## 장바구니는 상품 번호를 문자열로 비교함
+- 경로: server/routes/cart.js
+- 증상: 상품 조회와 찜 목록의 번호는 숫자라 그대로 POST /cart에 보내면 상세에서 담은 같은 상품과 두 줄이 되고, 수량 변경은 404, 삭제는 200인데 지워지지 않음
+- 해결: 담을 때 String(product.id)로 보냄(client/src/hooks/useAddToCart.js)
+- 사례: wishlist-add-to-cart, 2026-12-27
 
 ## Regression test candidates
 | 일감 | 확인할 것 | 경로 | 상태 |
