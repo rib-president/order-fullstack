@@ -134,7 +134,7 @@
 | 가정 | 경로 | 처음 일감 | 다시 쓴 일감 |
 |---|---|---|---|
 | 주문 기록의 보존 기한을 두지 않음. 쿠키가 만료된 손님의 주문도 파일에 계속 남음 | server/data/orders.js | order-history, 2026-12-16 | 확정: 취소한 주문은 내역과 파일에 기한 없이 남김 (order-cancel) |
-| 동시 취소용 잠금을 두지 않음. 주문 파일 읽기부터 저장까지 동기라 프로세스 하나에서는 겹치지 않음 | server/data/orders.js | order-cancel, 2026-12-17 | |
+| 동시 취소용 잠금을 두지 않음. 주문 파일 읽기부터 저장까지 동기라 프로세스 하나에서는 겹치지 않음 | server/data/orders.js | order-cancel, 2026-12-17 | wishlist, 2026-12-27 |
 | 취소 시각(cancelledAt)은 파일에만 남기고 응답에 넣지 않음. 나중에 되살릴 수 없는 값이라 기록만 해 둠 | server/data/orders.js | order-cancel, 2026-12-17 | |
 | 토큰 대신 Origin 헤더로 판정하고 null은 거절. 허용 출처가 하나이고, no-referrer 페이지의 폼은 Chrome이 null을 붙임 | server/middleware/sameOriginOnly.js | block-cross-origin, 2026-12-24 | |
 | 세션 쿠키의 sameSite는 바꾸지 않음. 다른 출처의 변경 요청은 쿠키 처리 전에 막힘(Origin 없는 요청은 예외) | server/index.js | block-cross-origin, 2026-12-24 | |
