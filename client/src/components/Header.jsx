@@ -11,6 +11,9 @@ export default function Header() {
                 MAIN
             </Link>
             <nav className="flex items-center gap-6 pr-4">
+                <Link to="/wishlist" className="text-gray-700 hover:text-blue-600 font-semibold">
+                    찜 목록
+                </Link>
                 <Link to="/orders" className="text-gray-700 hover:text-blue-600 font-semibold">
                     주문 내역
                 </Link>

@@ -2,6 +2,8 @@ import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useCart } from '../contexts/CartContext';
+import WishControl from '../components/WishControl';
+import WishlistError from '../components/WishlistError';
 
 export default function ProductDetailPage() {
     const { id } = useParams();
@@ -57,7 +59,11 @@ export default function ProductDetailPage() {
                 ))}
             </div>
 
-            <h2 className="text-2xl font-bold">{name}</h2>
+            <div className="flex items-start justify-between gap-4">
+                <h2 className="text-2xl font-bold">{name}</h2>
+                <WishControl key={data.id} product={data} />
+            </div>
+            <WishlistError />
             <p className="text-lg font-semibold mt-2">{price.toLocaleString()}원</p>
             <p className="mt-4">{desc}</p>
             <p className="mt-2 text-sm">{stock>0 ? `재고: ${stock}` : '품절'}</p>

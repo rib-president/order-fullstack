@@ -6,9 +6,17 @@ export function CartProvider({ children }) {
     const [cart, setCart] = useState([]);
     // 먼저 보낸 요청의 응답이 늦게 도착해 새 장바구니를 덮지 않도록 순서를 센다.
     const cartVersionRef = useRef(0);
+    // 쿠키가 없을 때 조회를 여러 개 함께 보내면 응답마다 다른 손님 번호와 세션이 발급되고,
+    // 늦게 온 쿠키가 앞의 것을 덮어 담거나 찜한 상품이 사라진다. 첫 조회가 끝났는지 알려 다른 조회가 기다리게 한다.
+    const isFirstFetchSentRef = useRef(false);
+    const [isFirstFetchDone, setIsFirstFetchDone] = useState(false);
 
     useEffect(() => {
-        fetchCart();
+        // 개발 모드의 StrictMode는 effect를 두 번 실행한다.
+        if (isFirstFetchSentRef.current) return;
+        isFirstFetchSentRef.current = true;
+        // 실패해도 기다리던 조회는 보낸다.
+        fetchCart().finally(() => setIsFirstFetchDone(true));
     }, []);
 
     
@@ -92,7 +100,7 @@ export function CartProvider({ children }) {
     };
 
     return (
-        <CartContext.Provider value={{ items:cart, fetchCart, addItem, removeItem, updateQty, reorder }}>
+        <CartContext.Provider value={{ items:cart, isFirstFetchDone, fetchCart, addItem, removeItem, updateQty, reorder }}>
             {children}
         </CartContext.Provider>
     );
