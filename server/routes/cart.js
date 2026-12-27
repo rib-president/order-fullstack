@@ -37,10 +37,12 @@ router.post('/', (req, res) => {
         return res.status(400).json({ message: '재고 부족' });
     }
 
+    // 보낸 이름과 가격은 조작할 수 있으므로 서버의 상품 정보를 쓴다. 이미 담긴 상품의 정보도 맞춘다.
+    const current = { name: product.name, price: product.price, image: product.images[0], qty: newQty };
     if (existing) {
-        existing.qty = newQty;
+        Object.assign(existing, current);
     } else {
-        req.session.cart.push({ id, name, price, image: product.images[0], qty });
+        req.session.cart.push({ id, ...current });
     }
 
     const data = req.session.cart.map(item => {
