@@ -127,6 +127,15 @@ export default function CartPage() {
         }
     };
 
+    // Esc를 연달아 누르면 브라우저가 cancel 이벤트를 막지 못하게 하므로, 빼는 동안에는 키 입력부터 막는다.
+    // Tab을 누르면 포커스가 창 밖으로 나갈 수 있어 창이 아니라 문서에서 받는다.
+    useEffect(() => {
+        if (!isRemoving) return;
+        const blockEscape = (e) => { if (e.key === 'Escape') e.preventDefault(); };
+        document.addEventListener('keydown', blockEscape);
+        return () => document.removeEventListener('keydown', blockEscape);
+    }, [isRemoving]);
+
     // 창을 연 버튼은 잠겼거나 사라져 포커스를 돌려받지 못하므로, 창이 닫힌 뒤 화면에 남은 문구로 옮긴다.
     useEffect(() => {
         if (isRemoveDialogOpen || !shouldMoveFocusRef.current) return;
@@ -259,14 +268,13 @@ export default function CartPage() {
                 aria-labelledby="remove-dialog-title"
                 onClose={() => setRemoveTargetIds([])}
                 onCancel={(e) => { if (isRemoving) e.preventDefault(); }}
-                onKeyDown={(e) => { if (isRemoving && e.key === 'Escape') e.preventDefault(); }}
                 className="p-8 rounded max-w-sm text-center backdrop:bg-black/50"
             >
                 <h2 id="remove-dialog-title" className="text-xl font-bold mb-6">
                     고른 상품 {removeTargetIds.length}개를 장바구니에서 뺄까요?
                 </h2>
                 <div className="flex justify-center gap-4">
-                    {/* disabled로 잠그면 포커스가 창 밖으로 나가 Esc를 막지 못한다. 눌린 것은 처리하는 쪽에서 막는다. */}
+                    {/* disabled로 잠그면 포커스를 잃는다. 눌린 것은 처리하는 쪽에서 막는다. */}
                     <button
                         onClick={() => { if (!isRemoving) removeDialogRef.current.close(); }}
                         aria-disabled={isRemoving}
