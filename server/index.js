@@ -24,6 +24,7 @@ app.use(express.json());
 
 app.use('/order', oneOrderAtATime);
 app.post('/orders/:id/reorder', oneOrderAtATime);
+app.post('/cart/remove', oneOrderAtATime);
 
 app.use(session({
     secret: 'test-key',

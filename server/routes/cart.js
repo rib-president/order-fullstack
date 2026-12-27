@@ -56,6 +56,27 @@ router.post('/', (req, res) => {
     res.status(201).json({ message: '장바구니에 추가됨', cart: data });
 });
 
+// 이미 빠진 상품이 섞여 있어도 나머지를 뺀다. 형식이 잘못됐으면 아무것도 빼지 않는다.
+router.post('/remove', (req, res) => {
+    const ids = req.body?.ids;
+    const isValidIds = Array.isArray(ids) && ids.length > 0
+        && ids.every(id => typeof id === 'string' || typeof id === 'number');
+    if (!isValidIds) return res.status(400).json({ message: '뺄 상품을 선택해 주세요.' });
+
+    const removedIds = new Set(ids.map(String));
+    req.session.cart = (req.session.cart || []).filter(item => !removedIds.has(String(item.id)));
+
+    const data = req.session.cart.map(item => {
+        const product = products.find(p => p.id === Number(item.id));
+        return {
+            ...item,
+            stock: product?.stock ?? 0,
+        };
+    });
+
+    res.json({ message: '장바구니 상품 삭제 성공', cart: data });
+});
+
 router.patch('/:id', (req, res) => {
     const { qty } = req.body;
     if (!isValidQty(qty)) return res.status(400).json({ message: QTY_ERROR });

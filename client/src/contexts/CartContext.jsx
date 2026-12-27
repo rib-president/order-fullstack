@@ -67,6 +67,25 @@ export function CartProvider({ children }) {
         return prev => prev.filter(item => item.id !== id);
     });
 
+    const removeItems = (ids) => changeCart(async () => {
+        let res;
+        let data;
+        try {
+            res = await fetch('http://localhost:4000/cart/remove', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids }),
+                credentials: 'include'
+            });
+            data = await res.json();
+        } catch {
+            // 응답만 못 받고 빠졌을 수 있으므로 실패로 단정하지 않는다.
+            throw new Error('뺀 결과를 확인하지 못했습니다. 장바구니를 확인해 주세요.');
+        }
+        if (!res.ok) throw new Error(data.message || '고른 상품을 빼지 못했습니다.');
+        return data.cart;
+    });
+
     const updateQty = (id, qty) => changeCart(async () => {
         const res = await fetch(`http://localhost:4000/cart/${id}`, {
             method: 'PATCH',
@@ -100,7 +119,7 @@ export function CartProvider({ children }) {
     };
 
     return (
-        <CartContext.Provider value={{ items:cart, isFirstFetchDone, fetchCart, addItem, removeItem, updateQty, reorder }}>
+        <CartContext.Provider value={{ items:cart, isFirstFetchDone, fetchCart, addItem, removeItem, removeItems, updateQty, reorder }}>
             {children}
         </CartContext.Provider>
     );

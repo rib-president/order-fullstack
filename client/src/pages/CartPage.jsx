@@ -1,17 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCart } from '../contexts/CartContext';
 
+// 응답이 더블클릭보다 빨리 와도 창을 잠깐 열어 두어, 두 번째 클릭이 뒤에 있는 버튼에 닿지 않게 한다.
+const REMOVE_DIALOG_MIN_OPEN_MS = 1000;
+
 export default function CartPage() {
     const queryClient = useQueryClient();
     const [qtyMap, setQtyMap] = useState({});
-    const { items = [], fetchCart, updateQty, removeItem } = useCart();
+    const { items = [], fetchCart, updateQty, removeItem, removeItems } = useCart();
     const [isOrderModalOpen, setOrderModalOpen] = useState(false);
     const [orderError, setOrderError] = useState(null);
     const [isOrdering, setIsOrdering] = useState(false);
 
     const [selectedIds, setSelectedIds] = useState([]);
+    // 상품별 삭제 등으로 이미 빠진 상품의 선택은 세지 않는다.
+    const selectedIdsInCart = items.map(item => item.id).filter(id => selectedIds.includes(id));
+    const isAllSelected = selectedIdsInCart.length === items.length;
+
+    const removeDialogRef = useRef(null);
+    const isRemoveSentRef = useRef(false);
+    // 창을 연 때의 선택. 비어 있으면 창이 닫혀 있다.
+    const [removeTargetIds, setRemoveTargetIds] = useState([]);
+    const isRemoveDialogOpen = removeTargetIds.length > 0;
+    const [isRemoving, setIsRemoving] = useState(false);
+    const [removeError, setRemoveError] = useState(null);
+
+    const shouldMoveFocusRef = useRef(false);
+    const headingRef = useRef(null);
+    const emptyMessageRef = useRef(null);
+    const removeErrorRef = useRef(null);
 
     const totalPrice = items.reduce((sum, item) => sum + item.price * item.qty, 0);
 
@@ -70,12 +89,59 @@ export default function CartPage() {
     }
 
     const toggleAll = () => {
-        if (selectedIds.length === items.length) {
+        if (isAllSelected) {
             setSelectedIds([]);
         } else {
             setSelectedIds(items.map(item => item.id));
         }
     };
+
+    const openRemoveDialog = () => {
+        setRemoveError(null);
+        setRemoveTargetIds(selectedIdsInCart);
+        removeDialogRef.current.showModal();
+    };
+
+    const handleRemoveSelected = async () => {
+        // 버튼은 다시 그려진 뒤에야 잠기므로, 그 전에 또 눌린 것은 여기서 막는다.
+        if (isRemoveSentRef.current) return;
+        isRemoveSentRef.current = true;
+        setIsRemoving(true);
+
+        const minOpenTime = new Promise(resolve => setTimeout(resolve, REMOVE_DIALOG_MIN_OPEN_MS));
+        let errorMessage = null;
+        try {
+            await removeItems(removeTargetIds);
+            setSelectedIds(prev => prev.filter(id => !removeTargetIds.includes(id)));
+        } catch (e) {
+            errorMessage = e.message;
+        }
+        await minOpenTime;
+
+        isRemoveSentRef.current = false;
+        setIsRemoving(false);
+        setRemoveError(errorMessage);
+        if (removeDialogRef.current?.open) {
+            shouldMoveFocusRef.current = true;
+            removeDialogRef.current.close();
+        }
+    };
+
+    // Esc를 연달아 누르면 브라우저가 cancel 이벤트를 막지 못하게 하므로, 빼는 동안에는 키 입력부터 막는다.
+    // Tab을 누르면 포커스가 창 밖으로 나갈 수 있어 창이 아니라 문서에서 받는다.
+    useEffect(() => {
+        if (!isRemoving) return;
+        const blockEscape = (e) => { if (e.key === 'Escape') e.preventDefault(); };
+        document.addEventListener('keydown', blockEscape);
+        return () => document.removeEventListener('keydown', blockEscape);
+    }, [isRemoving]);
+
+    // 창을 연 버튼은 잠겼거나 사라져 포커스를 돌려받지 못하므로, 창이 닫힌 뒤 화면에 남은 문구로 옮긴다.
+    useEffect(() => {
+        if (isRemoveDialogOpen || !shouldMoveFocusRef.current) return;
+        shouldMoveFocusRef.current = false;
+        (removeErrorRef.current ?? emptyMessageRef.current ?? headingRef.current)?.focus();
+    }, [isRemoveDialogOpen]);
 
     useEffect(() => {
         const initialMap = {};
@@ -85,16 +151,35 @@ export default function CartPage() {
         setQtyMap(initialMap);
     }, [items]);
 
-    if (items.length === 0 && !isOrderModalOpen) {
-        return <p className="p-4 text-center text-gray-500">장바구니가 비어 있습니다.</p>;
+    const removeErrorMessage = removeError && (
+        <p ref={removeErrorRef} tabIndex={-1} role="alert" className="mb-4 text-red-500">{removeError}</p>
+    );
+
+    if (items.length === 0 && !isOrderModalOpen && !isRemoveDialogOpen) {
+        return (
+            <div className="p-4 text-center">
+                {removeErrorMessage}
+                <p ref={emptyMessageRef} tabIndex={-1} className="text-gray-500">장바구니가 비어 있습니다.</p>
+            </div>
+        );
     }
 
     return (
         <div className="max-w-screen-md mx-auto p-4">
-            <h1 className="text-3xl font-bold mb-6">장바구니</h1>
-            <button onClick={toggleAll} className="text-sm text-blue-500 underline mb-2">
-                {selectedIds.length === items.length ? '전체 해제' : '전체 선택'}
-            </button>
+            <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold mb-6">장바구니</h1>
+            {removeErrorMessage}
+            <div className="mb-2 flex items-center gap-4 text-sm">
+                <button onClick={toggleAll} className="text-blue-500 underline">
+                    {isAllSelected ? '전체 해제' : '전체 선택'}
+                </button>
+                <button
+                    onClick={openRemoveDialog}
+                    disabled={selectedIdsInCart.length === 0}
+                    className="text-red-500 underline disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed"
+                >
+                    선택 삭제 ({selectedIdsInCart.length})
+                </button>
+            </div>
             <ul className="space-y-4">
                 {items.map(({ id, name, price, qty, image, stock = 0}) => (
                     <li key={id} className="flex items-center gap-4 border p-4 rounded">
@@ -177,6 +262,35 @@ export default function CartPage() {
                     {isOrdering ? '주문 중...' : '주문하기'}
                 </button>
             </div>
+
+            <dialog
+                ref={removeDialogRef}
+                aria-labelledby="remove-dialog-title"
+                onClose={() => setRemoveTargetIds([])}
+                onCancel={(e) => { if (isRemoving) e.preventDefault(); }}
+                className="p-8 rounded max-w-sm text-center backdrop:bg-black/50"
+            >
+                <h2 id="remove-dialog-title" className="text-xl font-bold mb-6">
+                    고른 상품 {removeTargetIds.length}개를 장바구니에서 뺄까요?
+                </h2>
+                <div className="flex justify-center gap-4">
+                    {/* disabled로 잠그면 포커스를 잃는다. 눌린 것은 처리하는 쪽에서 막는다. */}
+                    <button
+                        onClick={() => { if (!isRemoving) removeDialogRef.current.close(); }}
+                        aria-disabled={isRemoving}
+                        className="border px-6 py-2 rounded aria-disabled:text-gray-400 aria-disabled:cursor-not-allowed"
+                    >
+                        닫기
+                    </button>
+                    <button
+                        onClick={handleRemoveSelected}
+                        aria-disabled={isRemoving}
+                        className="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700 aria-disabled:bg-gray-400 aria-disabled:cursor-not-allowed"
+                    >
+                        {isRemoving ? '빼는 중...' : '빼기'}
+                    </button>
+                </div>
+            </dialog>
 
             {isOrderModalOpen && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
