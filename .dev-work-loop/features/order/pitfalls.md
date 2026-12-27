@@ -16,6 +16,7 @@
 - 해결: 서버를 다시 띄우고 프로세스 시작 시각(ps -o lstart)이 마지막 서버 커밋보다 뒤인지, 새 동작이 실제로 나오는지 확인. 다시 띄우면 세션, 장바구니, 재고는 초기화
 - 사례: order-history, 2026-12-16
 - 사례: order-cancel, 2026-12-17, 같은 저장소를 두 폴더에 받아 쓰면 다른 폴더의 서버가 4000을 쓰고 있어도 떠 있는 것으로 보임. 뜬 프로세스의 실행 폴더(lsof -a -p <pid> -d cwd)가 검증할 폴더인지 확인
+- 사례: cart-qty-validation, 2026-12-27, 포트 4000이 코드에 박혀 있어 worktree 서버를 함께 띄울 수 없음. 저장소 밖 스크립트에서 net.Server.prototype.listen의 4000을 다른 포트로 바꾸고 node -r <스크립트> server/index.js로 띄움
 
 ## localhost의 다른 포트로만 확인하면 다른 사이트에서 나는 피해가 안 보임
 - 경로: server/middleware/guest.js
