@@ -144,6 +144,28 @@
 - 대안: 서버 값과 다르면 400으로 거절(화면을 열어 둔 사이 가격이 바뀐 정상 사용자도 담지 못함), 필수도 해제(API 계약이 바뀜)
 - 이유: user-decision. 보낸 값은 조작할 수 있고 주문 금액은 서버 상품 가격
 
+## 선택 삭제도 주문, 다시 담기와 같은 세션 잠금을 쓰고 겹치면 409
+- 일감: cart-remove-selected, 2026-12-28
+- 경로: server/index.js, server/middleware/oneOrderAtATime.js
+- 결정: 겹침: 주문, 다시 담기와만 막음. 겹치면 409이고 주문과 다시 담기도 409를 받을 수 있음. 공용 문구는 '다른 주문이나 장바구니 변경을 처리하고 있습니다. 주문 내역과 장바구니를 확인해 주세요.'
+- 대안: 잠그지 않음(뺀 상품이 되살아나거나 주문한 상품이 장바구니에 남음)
+- 이유: user-decision
+- 제약: 다른 탭의 담기, 수량 변경, 상품별 삭제와 겹치는 문제는 남음
+
+## 고른 상품 빼기는 POST /cart/remove로 받고 이미 빠진 상품이 있어도 200
+- 일감: cart-remove-selected, 2026-12-28
+- 경로: server/routes/cart.js
+- 결정: API: POST /cart/remove, 본문 {ids: ["1", "3"]}, 응답 200 {message, cart}. 이미 빠진 상품이 있어도 200으로 나머지를 뺌. 빈 배열이나 잘못된 형식은 400이고 아무것도 빼지 않음
+- 대안: DELETE 본문으로 받기(중간 장비나 도구가 본문을 버릴 수 있음)
+- 이유: user-decision. 상품별 삭제(DELETE /cart/:id)도 없는 상품에 200
+
+## 고른 상품은 확인 창에서 확인해야 뺌
+- 일감: cart-remove-selected, 2026-12-28
+- 경로: client/src/pages/CartPage.jsx
+- 결정: 확인 창: 확인 창 띄움
+- 이유: user-decision. 여러 상품이 한 번에 빠지고 되돌리기가 없음
+- 제약: 상품별 삭제는 확인 없이 바로 빠짐
+
 ## Unconfirmed assumptions
 | 가정 | 경로 | 처음 일감 | 다시 쓴 일감 |
 |---|---|---|---|
@@ -152,3 +174,4 @@
 | 취소 시각(cancelledAt)은 파일에만 남기고 응답에 넣지 않음. 나중에 되살릴 수 없는 값이라 기록만 해 둠 | server/data/orders.js | order-cancel, 2026-12-17 | |
 | 토큰 대신 Origin 헤더로 판정하고 null은 거절. 허용 출처가 하나이고, no-referrer 페이지의 폼은 Chrome이 null을 붙임 | server/middleware/sameOriginOnly.js | block-cross-origin, 2026-12-24 | |
 | 세션 쿠키의 sameSite는 바꾸지 않음. 다른 출처의 변경 요청은 쿠키 처리 전에 막힘(Origin 없는 요청은 예외) | server/index.js | block-cross-origin, 2026-12-24 | |
+| 선택 삭제를 처리하는 동안 확인 창을 닫을 수 없고 시간 제한도 없음. 서버가 응답하지 않으면 새로고침해야 벗어남 | client/src/pages/CartPage.jsx | cart-remove-selected, 2026-12-28 | |

@@ -9,6 +9,7 @@
 - 해결: 세션을 읽기 전에 세션 쿠키로 잠그고 응답이 끝난 뒤(close) 풀기. 장바구니 API는 잠그지 않았으므로 같은 문제가 남아 있음
 - 사례: order-history, 2026-12-16
 - 사례: reorder, 2026-12-24, 다시 담기는 주문과 함께 잠갔지만, 장바구니 담기, 수량 변경, 삭제와 겹치면 지운 상품이 되살아나거나 담은 상품이 빠짐
+- 사례: cart-remove-selected, 2026-12-28, 선택 삭제(POST /cart/remove)는 주문, 다시 담기와 함께 잠금. 담기, 수량 변경, 상품별 삭제는 아직 잠그지 않음
 
 ## API 서버는 코드를 고쳐도 다시 띄워야 반영됨
 - 경로: server/index.js
@@ -33,12 +34,20 @@
 - 해결: 응답 뒤에도 1초 더 잠금. 검증은 50~200ms 간격의 두 번 클릭으로 함(0ms 간격으로는 드러나지 않음)
 - 사례: reorder, 2026-12-24
 - 사례: wishlist, 2026-12-27, 찜 목록에서 해제하면 다음 카드가 같은 자리로 와, 누른 상품만 잠그면 둘째 클릭이 옆 상품을 해제함. 누르면 사라지는 목록은 화면의 모든 버튼을 함께 잠금(client/src/pages/WishlistPage.jsx)
+- 사례: cart-remove-selected, 2026-12-28, 처리 뒤 바로 닫히는 확인 창은 둘째 클릭이 뒤에 있는 버튼에 닿을 수 있음. 빼기를 누른 뒤 1초까지 창을 열어 둠(client/src/pages/CartPage.jsx). 닫기 버튼의 더블클릭은 막지 않음
 
 ## 장바구니는 상품 번호를 문자열로 비교함
 - 경로: server/routes/cart.js
 - 증상: 상품 조회와 찜 목록의 번호는 숫자라 그대로 POST /cart에 보내면 상세에서 담은 같은 상품과 두 줄이 되고, 수량 변경은 404, 삭제는 200인데 지워지지 않음
 - 해결: 담을 때 String(product.id)로 보냄(client/src/hooks/useAddToCart.js)
 - 사례: wishlist-add-to-cart, 2026-12-27
+
+## 처리 중 확인 창은 창에서만 Esc를 막으면 닫힘
+- 경로: client/src/pages
+- 증상: 처리 중에 Esc를 연달아 누르거나, Tab으로 포커스가 창 밖(body)에 나간 뒤 Esc를 두 번 누르면 dialog가 닫힘
+- 안 된 방법: onCancel의 preventDefault만 쓰기(연달아 누르면 브라우저가 막지 못하게 함), dialog의 onKeyDown으로 막기(포커스가 body에 있으면 키를 받지 못함)
+- 해결: 처리하는 동안 document의 keydown에서 Escape를 막음(client/src/pages/CartPage.jsx). headless Chrome은 Tab이 창 안에서만 돌아 재현되지 않으므로 실제 Chrome으로 확인하거나 포커스를 body로 옮겨 확인. 주문 취소 창(client/src/pages/OrdersPage.jsx)은 dialog의 onKeyDown으로 막고 있어 같은 문제가 있을 수 있음(확인 안 함)
+- 사례: cart-remove-selected, 2026-12-28
 
 ## Regression test candidates
 | 일감 | 확인할 것 | 경로 | 상태 |
@@ -52,3 +61,5 @@
 | reorder | 담긴 수량이 재고보다 많을 때 다시 담으면 200이고 담긴 수량은 줄지 않으며 skipped의 reason이 soldOut | server/routes/orders.js | 제안 |
 | order-list-limit | 주문이 10건 넘을 때 GET /orders에 size=11이나 50을 보내면 최신 10건만, size=50&page=2면 11번째부터 10건 | server/routes/orders.js | 제안 |
 | cart-add-trust-server | POST /cart에 틀린 name과 price(가격 1, 음수, 글자)를 보내도 201이고 장바구니의 이름, 가격, 이미지는 서버 상품 값 | server/routes/cart.js | 제안 |
+| cart-remove-selected | POST /cart/remove에 이미 빠진 번호를 섞어 보내면 200이고 나머지만 빠짐. ids가 배열이 아니거나 비었거나 글자, 숫자가 아닌 값이 섞이면 400이고 장바구니가 그대로 | server/routes/cart.js | 제안 |
+| cart-remove-selected | 같은 세션의 POST /order나 POST /orders/:id/reorder를 처리하는 중에 POST /cart/remove를 보내면 409이고, 반대 순서도 409 | server/middleware/oneOrderAtATime.js | 제안 |
