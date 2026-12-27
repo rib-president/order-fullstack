@@ -19,3 +19,4 @@
 |---|---|---|---|
 | wishlist | 찜이 2개 이상일 때 찜 목록의 앞 카드를 50~200ms 간격으로 두 번 누르면 1개만 해제되고 옆 상품은 그대로 | client/src/pages/WishlistPage.jsx | 제안 |
 | wishlist | 쿠키 없이 첫 화면을 열면 guestId가 한 번만 발급되고, 이어서 담은 상품과 찜이 새로고침 뒤에도 남음 | client/src/contexts/CartContext.jsx | 제안 |
+| wishlist-add-to-cart | 상세에서 담은 상품을 찜 목록에서 또 담으면 장바구니에 한 줄이고 수량만 1 늘어나며, 수량 변경과 삭제가 됨 | client/src/hooks/useAddToCart.js | 제안 |
