@@ -9,6 +9,7 @@ const productRoutes = require('./routes/products');
 const cartRoutes = require('./routes/cart');
 const orderRoutes = require('./routes/order');
 const ordersRoutes = require('./routes/orders');
+const wishlistRoutes = require('./routes/wishlist');
 const guest = require('./middleware/guest');
 const oneOrderAtATime = require('./middleware/oneOrderAtATime');
 const sameOriginOnly = require('./middleware/sameOriginOnly');
@@ -35,6 +36,7 @@ app.use('/products', productRoutes);
 app.use('/cart', guest, cartRoutes);
 app.use('/order', guest, orderRoutes);
 app.use('/orders', guest, ordersRoutes);
+app.use('/wishlist', guest, wishlistRoutes);
 
 app.listen(PORT, () => {
     console.log(`서버 실행됨: http://localhost:${PORT}`)
