@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const products = require('../data/products');
 
+const QTY_ERROR = '수량은 1 이상의 정수여야 합니다.';
+const isValidQty = (qty) => Number.isSafeInteger(qty) && qty >= 1;
 
 router.get('/', (req, res) => {
     const cart = req.session.cart || [];
@@ -21,6 +23,7 @@ router.post('/', (req, res) => {
     if (!id || !name || !price || !qty) {
         return res.status(400).json({ message: '필수 항목 누락'});
     }
+    if (!isValidQty(qty)) return res.status(400).json({ message: QTY_ERROR });
 
     const product = products.find((item) => item.id === Number(id));
     if(!product) return res.status(404).json({ message: '상품 없음' });
@@ -53,6 +56,8 @@ router.post('/', (req, res) => {
 
 router.patch('/:id', (req, res) => {
     const { qty } = req.body;
+    if (!isValidQty(qty)) return res.status(400).json({ message: QTY_ERROR });
+
     const id = req.params.id;
     const product = products.find(p => p.id === Number(id));
     if(!product) return res.status(404).json({ message: '상품 없음' });
