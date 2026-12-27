@@ -65,7 +65,7 @@ export default function WishlistPage() {
                                 {isSoldOut ? '품절' : isAdding ? '담는 중...' : '장바구니 담기'}
                             </button>
                             <div role="status">
-                                {isLastAdded && isAddLocked && lastAdd.isSuccess && (
+                                {isLastAdded && lastAdd.isSuccess && (
                                     <p className="mt-2 text-sm text-green-600">장바구니에 담았습니다.</p>
                                 )}
                             </div>
